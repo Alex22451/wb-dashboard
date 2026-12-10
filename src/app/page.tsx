@@ -1649,6 +1649,7 @@ function DashboardSkeleton() {
 //   "подушка декоративная 45х45" → "Подушка декоративная"
 function extractBaseName(name: string): string {
   const lower = name.toLowerCase()
+  if (lower.startsWith('плейсматы')) return 'Плейсматы'
 
   // ─── Special grouping for салфетки (including "с вышивкой") ───
   if (lower.startsWith('салфетк')) {

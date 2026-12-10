@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   ARTICLE_OVERRIDES,
+  extractItemsMultiplier,
   classifyFbsProduct,
   EXCLUDED_WB_SUBJECTS,
   FBS_CLASSIFICATION_SEMANTICS_VERSION,
@@ -16,6 +17,7 @@ import {
 const REVERSE_CONTAINMENT_MAPPING_VERSION = 'c40ed2344d4317a6bfbdc523e3533236bc1aaeddf3c53a550acde1b3a8239dad'
 
 const CURRENT_PRIMARY_MAPPINGS: Array<[string, string]> = [
+  ['Плейсматы', 'плейсматы'],
   ['Сувениры религиозные', 'эзотерика'],
   ['Подушки внутренние', 'подушка внутренняя'],
   ['Подушки декоративные', 'подушка декоративная'],
@@ -59,6 +61,22 @@ const CURRENT_PRIMARY_MAPPINGS: Array<[string, string]> = [
   ['Ткань', 'ткань'],
   ['Ткани для рукоделия', 'ткань'],
 ]
+
+test('placemat packs retain one order and encode the physical item multiplier', () => {
+  for (const [subject, article, count] of [
+    ['Плейсматы', 'Листья_30х40_4шт', 4],
+    ['Салфетки', 'Плейсмат_30х40_6_шт', 6],
+    ['Подставки под горячее', 'Плэйсмат_набор_из_4', 4],
+    ['Салфетки', 'PLACEMAT_набор6', 6],
+  ] as const) {
+    const key = mapWbOrderToProductKey(subject, article, '')
+    assert.equal(key, `плейсматы набор ${count} шт`)
+    assert.equal(extractItemsMultiplier(key!), count)
+  }
+  assert.equal(mapWbOrderToProductKey('Плейсматы', 'Листья_30х40_164шт', ''), 'плейсматы 30х40')
+  assert.equal(mapWbOrderToType('Салфетки', 'Салфетка_40х40_6шт', ''), 'салфетки')
+  assert.equal(mapWbOrderToType('Картины', 'Плейсмат_6шт', ''), null)
+})
 
 test('religious souvenirs are eligible without article markers or brand restrictions', () => {
   for (const [article, brand] of [
