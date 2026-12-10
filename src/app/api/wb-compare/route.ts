@@ -1,5 +1,5 @@
 import { db } from '@/lib/db'
-import { mapWbOrderToType } from '@/lib/wb-mapping'
+import { mapWbOrderToType, extractWbSize as extractMappedWbSize } from '@/lib/wb-mapping'
 import { forbidden, getCurrentUser, unauthorized } from '@/lib/auth'
 import { isVercel } from '@/lib/entrepreneurs-config'
 import { NextRequest, NextResponse } from 'next/server'
@@ -20,6 +20,9 @@ function extractExcelSize(name: string): string {
 }
 
 function extractWbSize(article: string, subject?: string): string {
+  if (mapWbOrderToType(subject || '', article, '') === 'плейсматы') {
+    return extractMappedWbSize(article, subject)
+  }
   const subjectLower = (subject || '').toLowerCase()
   const articleNorm = article.toLowerCase().replace(/_/g, '').replace(/\s/g, '')
   const isDorozhki = subjectLower.includes('дорожки') || subjectLower.includes('дорожк')
@@ -313,6 +316,7 @@ function determineExcelTypes(
 
   // Missing sticker rows in Excel must stay unmatched, never merge into patches.
   if (mapWbOrderToType(subject, article, brand) === 'наклейки') return ['наклейки']
+  if (mapWbOrderToType(subject, article, brand) === 'плейсматы') return ['плейсматы']
 
   // 1. Get all possible types from subject mapping
   let possibleTypes = findSubjectTypes(subject)

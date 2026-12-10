@@ -38,6 +38,7 @@ export const SUBJECT_TO_EXCEL_TYPES: Array<{ subject: string; types: string[] }>
   { subject: 'Сумки', types: ['сумки пляжные', 'сумки хозяйственные (шоппер)', 'шоппер для обуви'] },
   { subject: 'Скатерти', types: ['скатерти', 'дорожки'] },
   { subject: 'Салфетки', types: ['салфетки', 'салфетки с вышивкой'] },
+  { subject: 'Плейсматы', types: ['плейсматы'] },
   { subject: 'Дорожки кухонные', types: ['дорожки'] },
   { subject: 'Снуды', types: ['снуды'] },
   { subject: 'Пледы для животных', types: ['пледы для животных', 'плед для животных'] },
@@ -178,6 +179,11 @@ export function typeKeyMatches(typeKey: string, targetType: string): boolean {
 // ─── Extract WB size from article ──────────────────────────────────
 // subject is used to apply category-specific logic (e.g. "набор" detection)
 export function extractWbSize(article: string, subject?: string): string {
+  if (isPlacemat(subject || '', article)) {
+    const pack = article.toLowerCase().replace(/_/g, ' ')
+      .match(/(?:^|[^\d])([46])\s*(?:шт(?:ук[аи]?)?|pcs)(?![a-zа-яё\d])|набор\s*(?:из\s*)?([46])(?!\d)/i)
+    if (pack) return `набор ${pack[1] || pack[2]} шт`
+  }
   const subjectLower = (subject || '').toLowerCase()
   const articleNorm = article.toLowerCase().replace(/_/g, '').replace(/\s/g, '')
   const isDorozhki = subjectLower.includes('дорожки') || subjectLower.includes('дорожк')
@@ -337,7 +343,15 @@ export function filterToDateRange(records: any[], filterFrom: string, filterTo: 
 // ─── Simplified mapping: WB order → product type name ──────────────
 // Given a WB order's subject, article, and brand,
 // return the mapped product type name (like "мешки для обуви", "шевроны", etc.)
+function isPlacemat(subject: string, article: string): boolean {
+  return /пл[еэ]йсмат|place[ -]?mat/i.test(`${subject} ${article}`)
+}
+
 export function mapWbOrderToType(subject: string, article: string, brand: string): string | null {
+  if (isPlacemat(subject, article)
+    && !EXCLUDED_WB_SUBJECTS.some(value => subject.toLowerCase().includes(value.toLowerCase()))) {
+    return 'плейсматы'
+  }
   const subjectLower = subject.toLowerCase()
   const articleNorm = article.toLowerCase().replace(/_/g, '').replace(/\s/g, '')
   const brandLower = (brand || '').toLowerCase()
